@@ -34,6 +34,7 @@ Assets/Scripts/raspi5/         # Notebook
 ├── data/                     # CSVs locais; fora do Git
 └── src/
     ├── gesture_recognition.py
+    ├── huskylens_landmark_collect.py
     ├── huskylens_landmark_logger.py
     └── huskylens_landmark_plotter.py
 ```
@@ -115,6 +116,7 @@ mkdir -p ~/Documents/myo-guess/src
 ```bash
 cd ~/Documents/GitHub/myo-guess
 scp Assets/Scripts/raspi5/src/gesture_recognition.py \
+    Assets/Scripts/raspi5/src/huskylens_landmark_collect.py \
     Assets/Scripts/raspi5/src/huskylens_landmark_logger.py \
     Assets/Scripts/raspi5/src/huskylens_landmark_plotter.py \
     raspi5labtel@10.42.0.1:Documents/myo-guess/src/
@@ -178,6 +180,7 @@ A estrutura preparada é:
 ├── data/          # CSVs gerados pelo coletor
 └── src/
     ├── gesture_recognition.py
+    ├── huskylens_landmark_collect.py
     ├── huskylens_landmark_logger.py
     └── huskylens_landmark_plotter.py
 ```
@@ -230,6 +233,42 @@ Os nomes seguem a biblioteca, como `wrist_x`, `wrist_y`, `index_finger_tip_x` e
 `index_finger_tip_y`. São coordenadas 2D em pixels da imagem.
 O campo `gesture_id` identifica o gesto informado pela câmera. Use o nome do
 arquivo para identificar cada coleta ou participante.
+
+### Coleta guiada com rótulos
+
+`huskylens_landmark_collect.py` grava como o logger, mas percorre uma sequência
+fixa de gestos e anota em cada linha qual gesto estava sendo feito. Cada gesto
+é feito de frente e depois girado 90 graus:
+
+`ok`, `ok_90`, `open`, `open_90`, `pointer`, `pointer_90`, `rest`, `rest_90`,
+`rock`, `rock_90`, `tripod`, `tripod_90`
+
+**Na Raspberry**:
+
+```bash
+cd ~/Documents/myo-guess
+source .venv/bin/activate
+python3 src/huskylens_landmark_collect.py
+```
+
+Antes de cada gesto o terminal mostra o próximo rótulo e uma contagem
+regressiva de 3 s para posicionar a mão; depois grava por 5 s e mostra quantas
+amostras pegou (avisa se nenhuma mão foi detectada). Ajuste os tempos com
+`--duracao` e `--preparo`:
+
+```bash
+python3 src/huskylens_landmark_collect.py --duracao 8 --preparo 4
+```
+
+Os arquivos são numerados automaticamente: `data/001.csv`, `002.csv`, ...
+O script pega o maior número já existente em `data/` e soma 1, então anote à
+parte de quem é cada coleta. Para escolher outro nome, passe-o como argumento
+(`python3 src/huskylens_landmark_collect.py joao.csv`). O CSV tem uma
+coluna `label` a mais no início (45 colunas); o restante é igual ao do logger,
+e o plotter abre esses arquivos normalmente. `time_s` conta desde o início da
+coleta, sem pausar nas contagens. Ctrl+C interrompe e mantém o que já foi
+gravado. O script importa `huskylens_landmark_logger.py`, então os dois precisam
+estar juntos em `src/`.
 
 ## 6. Sincronizar e visualizar os CSVs no notebook
 
