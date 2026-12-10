@@ -129,3 +129,8 @@ __pycache__.meta
 
 # Metadados do Unity para as coletas locais
 # /Assets/Scripts/raspi5/data.meta
+
+# Saídas de build do Unity (IL2CPP/Burst) geradas ao salvar o APK na raiz do projeto
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+*_BurstDebugInformation_DoNotShip/
+/TempAssembly.dll

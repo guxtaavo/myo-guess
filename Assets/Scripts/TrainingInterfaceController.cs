@@ -323,9 +323,9 @@ namespace MyoGuess.Training
                     : "Mantenha esta posição até o timer terminar.";
             }
 
-            cycleText.SetText("CICLO {0:0} / {1:0}", cycle, repeatCycles);
-            stepText.SetText("GESTO {0:0} / {1:0}", completed ? gestures.Length : running ? gestureIndex + 1 : 0, gestures.Length);
-            progressText.SetText("{0:0} / {1:0} GESTOS CONCLUÍDOS", CompletedGestures, TotalGestures);
+            cycleText.text = $"CICLO {cycle} / {repeatCycles}";
+            stepText.text = $"GESTO {(completed ? gestures.Length : running ? gestureIndex + 1 : 0)} / {gestures.Length}";
+            progressText.text = $"{CompletedGestures} / {TotalGestures} GESTOS CONCLUÍDOS";
             progressFill.fillAmount = (float)CompletedGestures / TotalGestures;
             startButton.gameObject.SetActive(!completed);
             startButton.interactable = !running && !completed;
