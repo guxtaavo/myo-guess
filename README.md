@@ -299,7 +299,7 @@ o caminho do Python da venv explicitamente para selecionar o ambiente correto.
 
 Para coletar gestos: prepare a Raspberry e grave um CSV por coleta em
 `~/Documents/myo-guess/data/`, com nomes que identifiquem os experimentos.
-Copie os arquivos desejados por SCP ou SFTP para `Assets/Scripts/raspi5/data/`
+Copie os arquivos desejados por SCP ou SFTP para `Assets/Scripts/ml/data/`
 no notebook. A transferência acontece sob demanda e pode ser solicitada ao
 Codex quando a Raspberry estiver conectada. Para abrir o plotter diretamente
 com Python no notebook:
@@ -307,7 +307,7 @@ com Python no notebook:
 ```bash
 cd ~/Documents/GitHub/myo-guess/Assets/Scripts/raspi5
 source .venv/bin/activate
-python3 src/huskylens_landmark_plotter.py data/mao_aberta_001.csv
+python3 src/huskylens_landmark_plotter.py ../ml/data/mao_aberta_001.csv
 ```
 
 Substitua o nome pelo CSV local desejado. A janela permite navegar pela barra
@@ -358,8 +358,11 @@ Assets/
     ├── Editor/               # Ferramentas e verificações do Editor
     ├── broker/               # Broker MQTT e seus requisitos
     ├── raspi5/               # Espelho do componente da Raspberry
-    │   ├── src/              # Coletor, publicador MQTT e plotter
-    │   └── data/             # CSVs copiados da Raspberry; fora do Git
+    │   └── src/              # Coletor, publicador MQTT e plotter
+    ├── ml/
+    │   ├── src/              # Notebooks do classificador
+    │   ├── models/           # Modelos treinados
+    │   └── data/             # Coletas do Quest, HuskyLens e sensores FMG/EMG
     └── ...                   # Regras, reconhecimento, áudio e gravação
 Packages/                     # Dependências do Unity Package Manager
 ProjectSettings/              # Configurações do projeto e lista de cenas

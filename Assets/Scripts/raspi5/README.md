@@ -22,8 +22,8 @@ Raspberry Pi OS de 64 bits, o endereço `raspi5labtel@10.42.0.1` e os arquivos e
 `~/Documents/myo-guess`. Substitua o usuário e o IP pelos definidos na sua placa.
 
 No repositório do notebook, `Assets/Scripts/raspi5/` corresponde à pasta
-`~/Documents/myo-guess/` da Raspberry: ambas contêm `src/`, `data/` e
-`requirements.txt`. As venvs e a biblioteca de hardware pertencem a cada máquina.
+`~/Documents/myo-guess/` da Raspberry: ambas contêm `src/` e
+`requirements.txt`. No notebook, as coletas ficam em `Assets/Scripts/ml/data/`. As venvs e a biblioteca de hardware pertencem a cada máquina.
 
 ```text
 Assets/Scripts/raspi5/         # Notebook
@@ -31,7 +31,6 @@ Assets/Scripts/raspi5/         # Notebook
 ├── requirements.txt          # Dependências da Raspberry
 ├── requirements-plotter.txt  # Dependências do notebook
 ├── .venv/                    # Ambiente local; fora do Git
-├── data/                     # CSVs locais; fora do Git
 └── src/
     ├── gesture_recognition.py
     ├── huskylens_landmark_collect.py
@@ -279,9 +278,8 @@ estar juntos em `src/`.
 ## 6. Sincronizar e visualizar os CSVs no notebook
 
 Encerre a coleta na Raspberry com **Ctrl+C** antes de sincronizar. Os dois
-equipamentos usam `data/`: na Raspberry em `~/Documents/myo-guess/data/` e no
-notebook em `~/Documents/GitHub/myo-guess/Assets/Scripts/raspi5/data/`.
-Os CSVs ficam fora do Git; a pasta local mantém os dados entre sessões.
+CSVs ficam na Raspberry em `~/Documents/myo-guess/data/` e no notebook em
+`~/Documents/GitHub/myo-guess/Assets/Scripts/ml/data/`.
 
 **Em um terminal local do notebook**, instale as dependências uma vez:
 
@@ -305,8 +303,8 @@ source .venv/bin/activate
 o CSV desejado. Substitua `mao_aberta_001.csv` pelo nome gerado na Raspberry:
 
 ```bash
-mkdir -p data
-scp -p raspi5labtel@10.42.0.1:Documents/myo-guess/data/mao_aberta_001.csv data/
+mkdir -p ../ml/data
+scp -p raspi5labtel@10.42.0.1:Documents/myo-guess/data/mao_aberta_001.csv ../ml/data/
 ```
 
 O comando solicita a senha SSH, se necessário, e copia apenas o arquivo
@@ -323,19 +321,18 @@ venv. O arquivo CSV é um argumento obrigatório:
 ```bash
 cd ~/Documents/GitHub/myo-guess/Assets/Scripts/raspi5
 source .venv/bin/activate
-python3 src/huskylens_landmark_plotter.py data/mao_aberta_001.csv
+python3 src/huskylens_landmark_plotter.py ../ml/data/mao_aberta_001.csv
 ```
 
 O plotter abre um CSV por vez. Para salvar uma imagem em vez de abrir a janela:
 
 ```bash
-python3 src/huskylens_landmark_plotter.py data/mao_aberta_001.csv --save mao_aberta.png
+python3 src/huskylens_landmark_plotter.py ../ml/data/mao_aberta_001.csv --save mao_aberta.png
 ```
 
 O primeiro argumento é o script Python; o segundo é o caminho do CSV, relativo
 à pasta atual do terminal. Se o terminal já estiver em `src/`, use
-`python3 huskylens_landmark_plotter.py ../data/mao_aberta_001.csv`. O `..` sobe
-de `src/` para a pasta que contém `data/`.
+`python3 huskylens_landmark_plotter.py ../../ml/data/mao_aberta_001.csv`.
 
 Sem `--save`, abre uma janela interativa: arraste a barra **Amostra**, use
 **←/→** para navegar, **Espaço** para reproduzir/pausar e **R** para alternar a
@@ -398,13 +395,13 @@ Quest segue normalmente.
 
 ```bash
 cd ~/Documents/GitHub/myo-guess/Assets/Scripts/raspi5
-scp -p 'raspi5labtel@10.42.0.1:Documents/myo-guess/data/huskylens_user_0001*' data/
+scp -p 'raspi5labtel@10.42.0.1:Documents/myo-guess/data/huskylens_user_0001*' ../ml/data/
 mkdir -p ../../../training
 adb pull /sdcard/Android/data/com.labtel.myoguess/files/training/user_0001.csv ../../../training/
 python3 src/sync_training_huskylens.py ../../../training/user_0001.csv
 ```
 
-Sem outros argumentos, o sync usa `data/huskylens_user_0001.csv` e tira o
+Sem outros argumentos, o sync usa `ml/data/huskylens_user_0001.csv` e tira o
 offset de `huskylens_user_0001_clock.csv` (mediana das 5 medições com menor ida
 e volta).
 
@@ -431,11 +428,11 @@ Sem o broker, grave com o logger e meça os relógios a cada sessão:
 5. **No notebook**, copie os dois CSVs e junte, informando o offset medido:
 
    ```bash
-   scp -p raspi5labtel@10.42.0.1:Documents/myo-guess/data/huskylens_20261211_140000_000000.csv data/
+   scp -p raspi5labtel@10.42.0.1:Documents/myo-guess/data/huskylens_20261211_140000_000000.csv ../ml/data/
    mkdir -p ../../../training
    adb pull /sdcard/Android/data/com.labtel.myoguess/files/training/user_0001.csv ../../../training/
    python3 src/sync_training_huskylens.py ../../../training/user_0001.csv \
-       data/huskylens_20261211_140000_000000.csv --offset-ms 103
+       ../ml/data/huskylens_20261211_140000_000000.csv --offset-ms 103
    ```
 
 #### Resultado
@@ -443,15 +440,15 @@ Sem o broker, grave com o logger e meça os relógios a cada sessão:
 O script mostra o período de cada arquivo, quantas linhas foram rotuladas e
 quantas ficaram de fora (antes do treino, depois do fim ou em pausas do app com
 mais de 0,3 s sem linhas do Quest). O resultado vai para
-`data/user_0001_husky.csv`, substituindo o de uma execução anterior; `-o` escolhe
+`ml/data/user_0001_husky.csv`, substituindo o de uma execução anterior; `-o` escolhe
 outro nome. Uma gravação longa da HuskyLens pode ser juntada com vários treinos,
 um de cada vez.
 
 O arquivo tem o formato da coleta guiada, então o plotter e os notebooks de
 `ml/` o abrem normalmente. Para entrar no treino do modelo, renomeie para o
-próximo número livre em `data/quick_test_husky_21_points/` (`007.csv`, ...), a
+próximo número livre em `ml/data/quick_test_husky_21_points/` (`007.csv`, ...), a
 pasta que os notebooks leem. As coletas do teste de usabilidade (Quest +
-HuskyLens) ficam em `data/usability_test_yago/`, uma pasta por coleta, com o CSV do
+HuskyLens) ficam em `ml/data/usability_test_yago/`, uma pasta por coleta, com o CSV do
 Quest, os da HuskyLens, o resultado do sync e os sensores FMG (FBG) e EMG em
 `user_NNNN_fmg_emg.csv`. O sync acha os arquivos nessa pasta e grava o resultado
 nela. Os `*_fmg_emg.csv` passam de 200 MB e ficam
@@ -460,7 +457,7 @@ fora do Git; o que vai para o repositório é a cópia compactada, pelo
 `gzip -k user_NNNN_fmg_emg.csv`. Depois de clonar, rode `git lfs pull`. O pandas
 lê o `.csv.gz` direto com `pd.read_csv`.
 
-Em `data/quick_test_husky_21_points/` ficam as coletas guiadas do teste rápido
+Em `ml/data/quick_test_husky_21_points/` ficam as coletas guiadas do teste rápido
 (`001.csv` a `006.csv`).
 
 | Colunas | Conteúdo |

@@ -1,11 +1,11 @@
 """Junta uma gravação da HuskyLens com o treino do Quest pelo timestamp_utc.
 
 No notebook, dentro de Assets/Scripts/raspi5/ (só usa a biblioteca padrão):
-    python3 src/sync_training_huskylens.py data/usability_test_yago/user_0005/user_0005.csv
-    python3 src/sync_training_huskylens.py treino.csv data/huskylens_20261211_140000_000000.csv --offset-ms 103
+    python3 src/sync_training_huskylens.py ../ml/data/usability_test_yago/user_0005/user_0005.csv
+    python3 src/sync_training_huskylens.py treino.csv ../ml/data/huskylens_20261211_140000_000000.csv --offset-ms 103
 
 Sem o CSV da HuskyLens, usa huskylens_<nome do treino>.csv (gravado pelo
-huskylens_training_recorder.py) na pasta do treino ou, se não estiver lá, em data/.
+huskylens_training_recorder.py) na pasta do treino ou, se não estiver lá, em ml/data/.
 
 Cada linha da HuskyLens recebe o estado do treino naquele instante: a última
 linha do Quest com horário menor ou igual ao dela. Linhas fora do treino (antes
@@ -31,7 +31,7 @@ from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DATA_DIR = Path(__file__).resolve().parents[2] / "ml" / "data"
 
 TOLERANCE = 0.3  # segundos: maior buraco aceito entre linhas do Quest (são ~0,1 s)
 
@@ -93,7 +93,7 @@ def clock_offset_from(path, best=5):
 
 
 def default_husky(training_path):
-    """huskylens_<sessão>.csv ao lado do treino; se não houver, em data/."""
+    """huskylens_<sessão>.csv ao lado do treino; se não houver, em ml/data/."""
     name = f"huskylens_{Path(training_path).stem}.csv"
     beside = Path(training_path).with_name(name)
     return beside if beside.exists() else DATA_DIR / name
@@ -109,13 +109,13 @@ def main():
     parser.add_argument("treino", help="CSV de treino do Quest (user_0001.csv)")
     parser.add_argument("husky", nargs="?",
                         help="CSV da HuskyLens com timestamp_utc (padrão: huskylens_<nome do treino>.csv "
-                             "na pasta do treino ou em data/)")
+                             "na pasta do treino ou em ml/data/)")
     parser.add_argument("--offset-ms", type=float,
                         help="somado ao horário da HuskyLens: relógio do Quest menos o da Raspberry "
                              "(padrão: medido pelo recorder, senão 0)")
     parser.add_argument("--tolerancia", type=float, default=TOLERANCE,
                         help=f"maior buraco aceito entre linhas do Quest, em segundos (padrão {TOLERANCE})")
-    parser.add_argument("-o", "--saida", help="CSV de saída; nomes relativos ficam em data/ "
+    parser.add_argument("-o", "--saida", help="CSV de saída; nomes relativos ficam em ml/data/ "
                                                "(padrão: ao lado do CSV da HuskyLens)")
     args = parser.parse_args()
 
