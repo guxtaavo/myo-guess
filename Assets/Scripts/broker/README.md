@@ -10,7 +10,7 @@ Os comandos deste guia são executados **no terminal local do notebook Linux**,
 com o checkout em `~/Documents/GitHub/myo-guess`.
 
 O broker usa `amqtt==0.11.3` e `paho-mqtt==2.1.0`, declarados no
-[requirements.txt](requirements.txt). A série aMQTT 0.11 documenta suporte a
+[requirements.txt](../../../requirements.txt) da raiz. A série aMQTT 0.11 documenta suporte a
 Python 3.10–3.13. Este procedimento usa Python 3.12 em uma venv própria, separado
 do Python do sistema e dos ambientes de coleta/visualização.
 
@@ -44,7 +44,7 @@ cd ~/Documents/GitHub/myo-guess
 Instale todos os pacotes listados no arquivo do broker:
 
 ```bash
-Assets/Scripts/broker/.venv/bin/python -m pip install -r Assets/Scripts/broker/requirements.txt
+Assets/Scripts/broker/.venv/bin/python -m pip install -r requirements.txt
 Assets/Scripts/broker/.venv/bin/python -m pip check
 Assets/Scripts/broker/.venv/bin/python --version
 ```
