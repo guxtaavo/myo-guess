@@ -134,3 +134,7 @@ __pycache__.meta
 *_BackUpThisFolder_ButDontShipItWithYourGame/
 *_BurstDebugInformation_DoNotShip/
 /TempAssembly.dll
+
+# Sinais brutos FMG/EMG: mais de 200 MB por coleta (o GitHub recusa acima de 100 MB)
+*_fmg_emg.csv
+*_fmg_emg.csv.meta
