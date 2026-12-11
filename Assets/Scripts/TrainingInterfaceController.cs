@@ -33,6 +33,13 @@ namespace MyoGuess.Training
         [Tooltip("Intervalo entre amostras reais, sem duplicar leituras para compensar frames lentos.")]
         [Min(0.01f)] [SerializeField] private float sampleInterval = 0.1f;
 
+        [Header("HuskyLens (MQTT)")]
+        [Tooltip("Prepara a HuskyLens ao abrir o Treinamento e grava junto com o CSV, pelo broker MQTT do notebook.")]
+        [SerializeField] private bool useHuskyLens = true;
+        [Tooltip("IP do notebook com o broker, na mesma rede do Quest e da Raspberry.")]
+        [SerializeField] private string brokerHost = "10.42.0.147";
+        [Min(1)] [SerializeField] private int brokerPort = 1883;
+
         [Header("Interface")]
         [SerializeField] private UnityEngine.UI.Image gestureImage;
         [SerializeField] private TMP_Text phaseText;
@@ -58,6 +65,8 @@ namespace MyoGuess.Training
         private double nextSampleTime;
         private double nextFlushTime;
         private bool applicationPaused;
+        private HuskyLensLink huskyLens;
+        private int huskyStatusShown = -1;
         private readonly Color restColor = new Color(0f, 1f, 0.86f);
         private readonly Color gestureColor = new Color(0.9f, 0.4f, 1f);
 
@@ -96,6 +105,9 @@ namespace MyoGuess.Training
             gestureOrder = new int[gestures.Length];
             startButton.onClick.AddListener(StartSequence);
             backButton.onClick.AddListener(ReturnToMenu);
+            // Abrir o Treinamento já prepara a HuskyLens; a gravação só começa em Iniciar.
+            if (huskyLens == null && useHuskyLens && !string.IsNullOrWhiteSpace(brokerHost))
+                huskyLens = new HuskyLensLink(brokerHost.Trim(), brokerPort);
             Phase = TrainingPhase.Ready;
             UpdateInterface();
         }
@@ -103,6 +115,8 @@ namespace MyoGuess.Training
         // Lê os ActiveStateGroups depois dos reconhecedores do Meta SDK, como na partida.
         private void LateUpdate()
         {
+            if (huskyLens != null && Phase == TrainingPhase.Ready && huskyLens.StatusVersion != huskyStatusShown)
+                UpdateInterface();
             if (!IsRunning || IsPaused)
                 return;
 
@@ -130,6 +144,8 @@ namespace MyoGuess.Training
                 recordingStartTime = Time.realtimeSinceStartupAsDouble;
                 nextFlushTime = recordingStartTime + 1d;
                 Debug.Log("[Coleta] Arquivo iniciado: " + LastCollectionPath, this);
+                // A Raspberry grava data/huskylens_<user_NNNN>.csv a partir de agora.
+                huskyLens?.StartRecording(Path.GetFileNameWithoutExtension(LastCollectionPath));
             }
             catch (Exception exception) when (IsRecordingError(exception) || exception is InvalidOperationException)
             {
@@ -222,6 +238,7 @@ namespace MyoGuess.Training
             var closing = recording;
             recording = null;
             if (closing == null) return true;
+            huskyLens?.StopRecording();
             try
             {
                 closing.Dispose();
@@ -304,7 +321,7 @@ namespace MyoGuess.Training
             {
                 phaseText.text = "PRONTO PARA COMEÇAR";
                 gestureText.text = "PREPARE A MÃO";
-                instructionText.text = "Siga as imagens e mantenha cada gesto até o tempo terminar.";
+                instructionText.text = "Siga as imagens e mantenha cada gesto até o tempo terminar." + HuskyLensStatusLine();
             }
             else if (completed)
             {
@@ -332,6 +349,13 @@ namespace MyoGuess.Training
             backButton.interactable = !running;
             startButtonText.text = "INICIAR";
             UpdateTimer();
+        }
+
+        private string HuskyLensStatusLine()
+        {
+            if (huskyLens == null) return string.Empty;
+            huskyStatusShown = huskyLens.StatusVersion;
+            return "\n" + huskyLens.Description;
         }
 
         private void UpdateTimer()
@@ -365,6 +389,8 @@ namespace MyoGuess.Training
         private void OnDestroy()
         {
             CloseRecording();
+            huskyLens?.Dispose();
+            huskyLens = null;
             if (startButton != null) startButton.onClick.RemoveListener(StartSequence);
             if (backButton != null) backButton.onClick.RemoveListener(ReturnToMenu);
         }

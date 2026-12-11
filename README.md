@@ -122,7 +122,7 @@ A tela chamada **Treinamento** organiza a coleta de dados destinada ao desenvolv
 
 A finalidade é reunir dados de diferentes pessoas para que o algoritmo baseado nos sensores FBG consiga identificar gestos em outros participantes. Os ciclos e as instruções servem à organização dessa coleta, cujo foco é a formação da base experimental.
 
-**Na implementação atual**, o CSV registra a sequência apresentada e o resultado do reconhecimento pelo Quest. A inclusão dos sinais FBG e das leituras da HuskyLens 2 está pendente. O treinamento e a avaliação do modelo de machine learning também são etapas a desenvolver; não são executados automaticamente pelo aplicativo.
+**Na implementação atual**, o CSV registra a sequência apresentada e o resultado do reconhecimento pelo Quest. Com a Raspberry ligada ao broker MQTT, a HuskyLens 2 grava os 21 pontos em paralelo, e um script no notebook junta os dois arquivos pelo horário. A inclusão dos sinais FBG está pendente. O treinamento e a avaliação do modelo de machine learning também são etapas a desenvolver; não são executados automaticamente pelo aplicativo.
 
 ### Protocolo atual
 
@@ -146,6 +146,8 @@ A ordem dos cinco gestos é embaralhada a cada ciclo. Os tempos, ciclos e interv
 4. Acompanhe o tempo, o ciclo e o progresso na interface. Durante a sequência, **Iniciar** e **Voltar** ficam indisponíveis.
 5. Ao terminar, a interface informa **CSV SALVO** e o nome do arquivo. O botão **Iniciar** fica oculto, e **Voltar** fica disponível.
 6. Para uma nova coleta, volte ao menu e abra **Treinamento** novamente.
+
+Com a HuskyLens em uso, abrir **Treinamento** só prepara a câmera na Raspberry, e **Iniciar** começa a gravação no Quest e na HuskyLens ao mesmo tempo. O estado da HuskyLens aparece abaixo da instrução antes de iniciar. Veja [Juntar com o treino do Quest](Assets/Scripts/raspi5/README.md#juntar-com-o-treino-do-quest).
 
 O controlador também bloqueia chamadas de reinício após a conclusão, mesmo que sejam feitas fora do botão da interface.
 
@@ -289,7 +291,7 @@ componente; a lista de pacotes de uma máquina não descreve a instalação da o
 | --- | --- | --- | --- |
 | Coleta HuskyLens e publicador de IDs | Raspberry Pi 5 | `Assets/Scripts/raspi5/requirements.txt` | [Preparar a Raspberry, instalar e coletar](Assets/Scripts/raspi5/README.md) |
 | Plotter interativo dos CSVs da HuskyLens | Notebook | `Assets/Scripts/raspi5/requirements-plotter.txt` | [Sincronizar e visualizar coletas](Assets/Scripts/raspi5/README.md#6-sincronizar-e-visualizar-os-csvs-no-notebook) |
-| Broker MQTT | Notebook | `Assets/Scripts/broker/requirements.txt` | [Instalar e testar o broker](Assets/Scripts/broker/README.md) |
+| Broker MQTT | Notebook | `requirements.txt` (raiz) | [Instalar e testar o broker](Assets/Scripts/broker/README.md) |
 
 Os guias indicam onde executar cada comando, como criar a venv, instalar os
 pacotes com `python -m pip install -r ARQUIVO` e iniciar cada script. Eles usam
@@ -310,7 +312,9 @@ python3 src/huskylens_landmark_plotter.py data/mao_aberta_001.csv
 
 Substitua o nome pelo CSV local desejado. A janela permite navegar pela barra
 de amostras, comparar pontos crus e normalizados e acompanhar os IDs ao longo
-do tempo. O coletor gera 44 colunas: `time_s`, `gesture_id` e 42 coordenadas X/Y.
+do tempo. O logger gera 45 colunas: `timestamp_utc`, `time_s`, `gesture_id` e 42
+coordenadas X/Y. Com `timestamp_utc`, a gravação pode ser
+[rotulada pelo treino do Quest](Assets/Scripts/raspi5/README.md#juntar-com-o-treino-do-quest).
 O broker entra no fluxo de publicação de IDs por MQTT; a coleta e o plotter
 funcionam sem ele. O [guia da Raspberry](Assets/Scripts/raspi5/README.md) detalha
 a instalação de cada ambiente e os comandos de transferência.
@@ -388,6 +392,7 @@ Selecionar o modo FBG no Inspector ainda não habilita uma fonte funcional: o co
 | --- | --- |
 | `TrainingInterfaceController.cs` | Organiza ciclos e fases, atualiza a interface e controla a coleta. |
 | `TrainingCsvWriter.cs` | Reserva IDs, cria arquivos e serializa as amostras em CSV. |
+| `HuskyLensLink.cs` | Pelo broker MQTT, prepara a HuskyLens ao abrir o Treinamento, inicia e para a gravação dela junto com o CSV e responde aos pings de relógio. |
 | `GameAudio.cs` | Inicializa o áudio automaticamente, persiste entre cenas e reproduz músicas e efeitos. |
 | `GameAudioSettings.cs` | Define os campos de configuração de músicas, efeitos e volumes. |
 | `Assets/Resources/GameAudioSettings.asset` | Contém a configuração de áudio utilizada em execução. |
@@ -396,13 +401,17 @@ Selecionar o modo FBG no Inspector ainda não habilita uma fonte funcional: o co
 
 | Script Python | Responsabilidade |
 | --- | --- |
-| `raspi5/src/huskylens_landmark_logger.py` | Espera 5 s após ativar Hand Recognition e grava os pontos em `data/`, sem sobrescrever coletas existentes. |
+| `raspi5/src/huskylens_landmark_logger.py` | Espera 5 s após ativar Hand Recognition e grava a hora UTC e os pontos em `data/`, sem sobrescrever coletas existentes. |
+| `raspi5/src/huskylens_training_recorder.py` | Na Raspberry, grava a HuskyLens comandada pelo Treinamento do Quest via MQTT e mede o relógio do Quest. |
+| `raspi5/src/sync_training_huskylens.py` | No notebook, rotula uma gravação do logger com o CSV de treino do Quest, pelo `timestamp_utc`. |
+| `raspi5/src/clock_offset.py` | No notebook, mede a diferença de relógio do Quest (ADB) e da Raspberry (SSH) para o `--offset-ms` do sync. |
 | `raspi5/src/huskylens_landmark_plotter.py` | Mostra pontos crus, normalizados e IDs com navegação interativa pelas amostras. |
 | `raspi5/src/gesture_recognition.py` | Publica os IDs aprendidos pela Husky no tópico `myo/gesture/huskylens2/id`. |
 | `broker/broker.py` | Executa o servidor MQTT no notebook, na porta 1883. |
 
-Os CSVs da HuskyLens são arquivos independentes dos CSVs de treinamento do Quest.
-A comparação sincronizada entre HuskyLens, Quest e FBG ainda precisa ser integrada.
+Os CSVs da HuskyLens são gravados à parte dos CSVs de treinamento do Quest e
+juntados depois, pelo horário, com `sync_training_huskylens.py`. A sincronização
+com o FBG ainda precisa ser integrada.
 
 `GestureSubscriber.cs` recebe IDs inteiros de gestos por MQTT, coloca as mensagens em uma fila e as processa na thread principal do Unity. O script Python `gesture_subscriber.py` é um leitor auxiliar que imprime os IDs recebidos.
 

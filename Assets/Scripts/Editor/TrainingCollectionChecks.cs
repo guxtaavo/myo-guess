@@ -134,6 +134,7 @@ public static class TrainingCollectionChecks
             states[3].Active = false;
             states[0].Active = false;
 
+            Set("useHuskyLens", false); // a verificação não conversa com o broker
             Call("Awake");
             var startButton = (UnityEngine.UI.Button)settings.FindProperty("startButton").objectReferenceValue;
             var backButton = (UnityEngine.UI.Button)settings.FindProperty("backButton").objectReferenceValue;

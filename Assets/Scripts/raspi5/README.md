@@ -36,7 +36,10 @@ Assets/Scripts/raspi5/         # Notebook
     ├── gesture_recognition.py
     ├── huskylens_landmark_collect.py
     ├── huskylens_landmark_logger.py
-    └── huskylens_landmark_plotter.py
+    ├── huskylens_landmark_plotter.py
+    ├── huskylens_training_recorder.py # Raspberry: grava comandada pelo Quest
+    ├── clock_offset.py               # notebook: diferença de relógio Quest/Pi
+    └── sync_training_huskylens.py    # notebook: rotula a Husky com o treino
 ```
 
 ## 2. Preparar a Raspberry
@@ -119,6 +122,7 @@ scp Assets/Scripts/raspi5/src/gesture_recognition.py \
     Assets/Scripts/raspi5/src/huskylens_landmark_collect.py \
     Assets/Scripts/raspi5/src/huskylens_landmark_logger.py \
     Assets/Scripts/raspi5/src/huskylens_landmark_plotter.py \
+    Assets/Scripts/raspi5/src/huskylens_training_recorder.py \
     raspi5labtel@10.42.0.1:Documents/myo-guess/src/
 scp Assets/Scripts/raspi5/requirements.txt \
     raspi5labtel@10.42.0.1:Documents/myo-guess/requirements.txt
@@ -182,7 +186,8 @@ A estrutura preparada é:
     ├── gesture_recognition.py
     ├── huskylens_landmark_collect.py
     ├── huskylens_landmark_logger.py
-    └── huskylens_landmark_plotter.py
+    ├── huskylens_landmark_plotter.py
+    └── huskylens_training_recorder.py
 ```
 
 ## 5. Coletar os 21 pontos em CSV
@@ -221,10 +226,11 @@ Com mais de uma mão, usa a mais próxima do centro da imagem. Encerre com
 
 ### Formato do CSV
 
-Cada linha contém **44 colunas**:
+Cada linha contém **45 colunas**:
 
 | Colunas | Conteúdo |
 | --- | --- |
+| `timestamp_utc` | Hora UTC da leitura pelo relógio da Raspberry, no formato do CSV de treino do Quest (`2026-12-11T14:03:07.123Z`). Usada para [juntar com o treino](#juntar-com-o-treino-do-quest). |
 | `time_s` | Segundos desde o início da gravação (depois da espera de 5 s). |
 | `gesture_id` | ID do gesto informado pela câmera; `0` é gesto não aprendido. |
 | Demais 42 colunas | X/Y dos 21 pontos, na ordem da câmera: punho, polegar, indicador, médio, anelar e mínimo. |
@@ -263,9 +269,9 @@ python3 src/huskylens_landmark_collect.py --duracao 8 --preparo 4
 Os arquivos são numerados automaticamente: `data/001.csv`, `002.csv`, ...
 O script pega o maior número já existente em `data/` e soma 1, então anote à
 parte de quem é cada coleta. Para escolher outro nome, passe-o como argumento
-(`python3 src/huskylens_landmark_collect.py joao.csv`). O CSV tem uma
-coluna `label` a mais no início (45 colunas); o restante é igual ao do logger,
-e o plotter abre esses arquivos normalmente. `time_s` conta desde o início da
+(`python3 src/huskylens_landmark_collect.py joao.csv`). O CSV tem
+45 colunas: `label` no início, sem `timestamp_utc`; o restante é igual ao do
+logger, e o plotter abre esses arquivos normalmente. `time_s` conta desde o início da
 coleta, sem pausar nas contagens. Ctrl+C interrompe e mantém o que já foi
 gravado. O script importa `huskylens_landmark_logger.py`, então os dois precisam
 estar juntos em `src/`.
@@ -342,8 +348,128 @@ O painel esquerdo mostra os pontos em pixels. O direito coloca o punho na
 origem e divide as coordenadas pela distância entre o punho e a base do dedo
 médio; a tecla **R** também alinha esse dedo para cima. O painel inferior mostra
 o `gesture_id` ao longo do tempo. `--amostra 10` seleciona a amostra inicial e
-`--rotacao` inicia com o alinhamento ligado. O plotter lê o CSV de 44 colunas
-descrito na seção 5: `time_s`, `gesture_id` e as coordenadas X/Y dos 21 pontos.
+`--rotacao` inicia com o alinhamento ligado. O plotter usa as colunas `time_s`,
+`gesture_id` e as coordenadas X/Y dos 21 pontos descritas na seção 5 e ignora
+as demais.
+
+### Juntar com o treino do Quest
+
+Em vez da coleta guiada, a HuskyLens grava só a hora e os pontos enquanto o
+voluntário faz o **Treinamento** no Quest. Depois, no notebook, cada linha da
+HuskyLens recebe o que o treino pedia naquele instante.
+
+Os dois aparelhos usam relógios diferentes. Um erro de 1,5 s rotula cerca de
+40% das linhas com o gesto errado **sem nenhum aviso**. O gravador automático
+mede essa diferença sozinho; no modo manual, meça em toda sessão.
+
+#### Automático: o Quest comanda a gravação
+
+Precisa do [broker](../broker/README.md) rodando no notebook, com notebook, Quest
+e Raspberry na mesma rede. O IP do broker fica no Inspector do
+`TrainingInterfaceController`, na cena `Training`, em **HuskyLens (MQTT) → Broker
+Host** (padrão `10.42.0.147`); trocar exige gerar o APK de novo. Com **Use Husky
+Lens** desligado, o treino roda só no Quest.
+
+1. **Na Raspberry**, deixe o gravador rodando (copie-o como na seção 3). Para
+   outro broker, acrescente `--broker IP`:
+
+   ```bash
+   cd ~/Documents/myo-guess
+   .venv/bin/python src/huskylens_training_recorder.py
+   ```
+
+2. **No Quest**, abra **Treinamento**. A Raspberry ativa Hand Recognition e
+   espera 5 s, **sem gravar**. Abaixo da instrução, a tela mostra o estado:
+   `sem conexão com o broker`, `Raspberry desligada`, `preparando...` ou `pronta`.
+3. Com **HuskyLens: pronta**, clique em **Iniciar**. O Quest abre
+   `user_0001.csv` e a Raspberry passa a gravar `data/huskylens_user_0001.csv`
+   ao mesmo tempo. Durante a gravação, um ping por segundo mede o relógio do
+   Quest e salva em `data/huskylens_user_0001_clock.csv`.
+4. Ao terminar o treino, voltar ao menu ou ocorrer erro de gravação, a Raspberry
+   fecha os arquivos e volta a `pronta`. O gravador continua rodando para o
+   próximo voluntário; encerre com **Ctrl+C**.
+
+Se a Raspberry ou a rede caírem no meio, o Quest repete o pedido quando ela volta
+e a gravação continua no mesmo arquivo; se a Raspberry tiver reiniciado, perde
+os 5 s do preparo. **Iniciar** não é bloqueado sem a HuskyLens: o treino do
+Quest segue normalmente.
+
+**No notebook**, copie os arquivos e junte:
+
+```bash
+cd ~/Documents/GitHub/myo-guess/Assets/Scripts/raspi5
+scp -p 'raspi5labtel@10.42.0.1:Documents/myo-guess/data/huskylens_user_0001*' data/
+mkdir -p ../../../training
+adb pull /sdcard/Android/data/com.labtel.myoguess/files/training/user_0001.csv ../../../training/
+python3 src/sync_training_huskylens.py ../../../training/user_0001.csv
+```
+
+Sem outros argumentos, o sync usa `data/huskylens_user_0001.csv` e tira o
+offset de `huskylens_user_0001_clock.csv` (mediana das 5 medições com menor ida
+e volta).
+
+#### Manual: logger e medição por ADB e SSH
+
+Sem o broker, grave com o logger e meça os relógios a cada sessão:
+
+1. **Antes de começar**, com o Quest no ADB (cabo ou Wi-Fi) e a Raspberry na
+   rede, meça os relógios no notebook:
+
+   ```bash
+   cd ~/Documents/GitHub/myo-guess/Assets/Scripts/raspi5
+   python3 src/clock_offset.py
+   ```
+
+   O script usa o `adb` do PATH ou, se não houver, o que vem com o Unity Hub, e
+   reaproveita uma conexão SSH (a senha é pedida uma vez). A última linha mostra
+   o valor de `--offset-ms`.
+2. **Na Raspberry**, inicie o logger e espere começar a gravar:
+   `python3 src/huskylens_landmark_logger.py`.
+3. **No Quest**, faça o Treinamento completo.
+4. **Na Raspberry**, encerre com **Ctrl+C**. Meça os relógios de novo e use a
+   média dos dois valores.
+5. **No notebook**, copie os dois CSVs e junte, informando o offset medido:
+
+   ```bash
+   scp -p raspi5labtel@10.42.0.1:Documents/myo-guess/data/huskylens_20261211_140000_000000.csv data/
+   mkdir -p ../../../training
+   adb pull /sdcard/Android/data/com.labtel.myoguess/files/training/user_0001.csv ../../../training/
+   python3 src/sync_training_huskylens.py ../../../training/user_0001.csv \
+       data/huskylens_20261211_140000_000000.csv --offset-ms 103
+   ```
+
+#### Resultado
+
+O script mostra o período de cada arquivo, quantas linhas foram rotuladas e
+quantas ficaram de fora (antes do treino, depois do fim ou em pausas do app com
+mais de 0,3 s sem linhas do Quest). O resultado vai para
+`data/user_0001_husky.csv`, substituindo o de uma execução anterior; `-o` escolhe
+outro nome. Uma gravação longa da HuskyLens pode ser juntada com vários treinos,
+um de cada vez.
+
+O arquivo tem o formato da coleta guiada, então o plotter e os notebooks de
+`ml/` o abrem normalmente. Para entrar no treino do modelo, renomeie para o
+próximo número livre em `data/quick_test_husky_21_points/` (`007.csv`, ...), a
+pasta que os notebooks leem. As coletas do teste de usabilidade (Quest +
+HuskyLens) ficam em `data/usability_test_yago/`, uma pasta por coleta, com o CSV do
+Quest, os da HuskyLens, o resultado do sync e os sensores FMG (FBG) e EMG em
+`user_NNNN_fmg_emg.csv`. O sync acha os arquivos nessa pasta e grava o resultado
+nela. Os `*_fmg_emg.csv` passam de 200 MB e ficam fora do Git.
+
+Em `data/quick_test_husky_21_points/` ficam as coletas guiadas do teste rápido
+(`001.csv` a `006.csv`).
+
+| Colunas | Conteúdo |
+| --- | --- |
+| `label` | Gesto pedido pelo treino com os nomes da coleta guiada: `open`, `pointer`, `rock`, `tripod`, `ok` (joinha) e `rest`. Não há variantes `_90`. |
+| `timestamp_utc` … coordenadas | Colunas originais da HuskyLens, sem a correção do offset. |
+| `ciclo`, `etapa`, `fase`, `gesto_esperado` | Estado do treino no instante da linha, como no CSV do Quest. |
+| `gesto_reconhecido_quest` | O que o Quest reconheceu naquele instante. |
+| `tempo_na_fase_s` | Segundos desde o início da fase. Use para descartar o começo de cada gesto, quando a mão ainda está mudando. |
+
+A precisão fica em torno de 0,1 s, o intervalo entre as linhas do Quest, mais
+o erro da medição de relógio: no máximo metade da ida e volta usada pelo sync
+ou mostrada pelo `clock_offset.py`.
 
 ## 7. Publicar IDs por MQTT na Raspberry
 

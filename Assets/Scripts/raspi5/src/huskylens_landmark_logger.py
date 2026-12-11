@@ -6,13 +6,17 @@ Na Raspberry, na raiz de myo-guess:
 
 Os caminhos relativos ficam em data/, independentemente da pasta
 do terminal. Arquivos existentes não são sobrescritos. Encerre com Ctrl+C.
+
+Cada linha leva timestamp_utc (relógio da Raspberry, mesmo formato do CSV de
+treino do Quest), para depois juntar com o treino usando
+sync_training_huskylens.py no notebook.
 """
 
 import argparse
 import csv
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 # Biblioteca oficial: https://github.com/DFRobot/DFRobot_HuskylensV2
@@ -38,6 +42,11 @@ POINTS = [
 HEADER = ["time_s", "gesture_id"]
 for point in POINTS:
     HEADER += [f"{point}_x", f"{point}_y"]
+
+def utc_timestamp():
+    """Hora UTC no formato do CSV de treino do Quest: 2026-12-11T14:03:07.123Z."""
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
 
 def output_path(name=None):
     path = Path(name) if name else Path(f"huskylens_{datetime.now():%Y%m%d_%H%M%S_%f}.csv")
@@ -66,7 +75,7 @@ def main():
         time.sleep(STARTUP_DELAY)
 
         writer = csv.writer(file)
-        writer.writerow(HEADER)
+        writer.writerow(["timestamp_utc"] + HEADER)
         print(f"Gravando em {csv_path.resolve()}. Ctrl+C para parar.")
 
         start = time.monotonic()
@@ -74,11 +83,14 @@ def main():
         try:
             while True:
                 huskylens.getResult(ALGORITHM_HAND_RECOGNITION)
+                # Instante em que a leitura chegou da câmera.
+                read_utc = utc_timestamp()
+                elapsed = round(time.monotonic() - start, 3)
 
                 if huskylens.available(ALGORITHM_HAND_RECOGNITION):
                     hand = huskylens.getCachedCenterResult(ALGORITHM_HAND_RECOGNITION)
 
-                    row = [round(time.monotonic() - start, 3), hand.ID]
+                    row = [read_utc, elapsed, hand.ID]
                     for point in POINTS:
                         row += [getattr(hand, f"{point}_x"), getattr(hand, f"{point}_y")]
 
