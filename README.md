@@ -290,7 +290,7 @@ componente; a lista de pacotes de uma máquina não descreve a instalação da o
 | Componente | Equipamento | Arquivo de requisitos no checkout | Passo a passo |
 | --- | --- | --- | --- |
 | Coleta HuskyLens e publicador de IDs | Raspberry Pi 5 | `Assets/Scripts/raspi5/requirements.txt` | [Preparar a Raspberry, instalar e coletar](Assets/Scripts/raspi5/README.md) |
-| Plotter interativo dos CSVs da HuskyLens | Notebook | `Assets/Scripts/raspi5/requirements-plotter.txt` | [Sincronizar e visualizar coletas](Assets/Scripts/raspi5/README.md#6-sincronizar-e-visualizar-os-csvs-no-notebook) |
+| Plotter interativo dos CSVs da HuskyLens | Notebook | `requirements.txt` (raiz) | [Sincronizar e visualizar coletas](Assets/Scripts/raspi5/README.md#6-sincronizar-e-visualizar-os-csvs-no-notebook) |
 | Broker MQTT | Notebook | `requirements.txt` (raiz) | [Instalar e testar o broker](Assets/Scripts/broker/README.md) |
 
 Os guias indicam onde executar cada comando, como criar a venv, instalar os

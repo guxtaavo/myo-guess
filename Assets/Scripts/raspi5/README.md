@@ -10,7 +10,7 @@ Execute os comandos no equipamento indicado em cada seção.
 | Atividade | Equipamento | Venv | Arquivo de requisitos |
 | --- | --- | --- | --- |
 | Coletar pontos e publicar IDs | Raspberry ligada à Husky por I²C | `~/Documents/myo-guess/.venv` | `~/Documents/myo-guess/requirements.txt`, copiado deste diretório |
-| Visualizar CSVs no plotter interativo | Notebook | `~/Documents/GitHub/myo-guess/Assets/Scripts/raspi5/.venv` | `Assets/Scripts/raspi5/requirements-plotter.txt` |
+| Visualizar CSVs no plotter interativo | Notebook | `~/Documents/GitHub/myo-guess/Assets/Scripts/raspi5/.venv` | `requirements.txt` (raiz do projeto) |
 | Executar o broker | Notebook | Ambiente próprio do broker | [Guia do broker](../broker/README.md) |
 
 Cada venv pertence ao equipamento em que foi criada. Instalar pacotes no
@@ -29,7 +29,6 @@ No repositório do notebook, `Assets/Scripts/raspi5/` corresponde à pasta
 Assets/Scripts/raspi5/         # Notebook
 ├── README.md
 ├── requirements.txt          # Dependências da Raspberry
-├── requirements-plotter.txt  # Dependências do notebook
 ├── .venv/                    # Ambiente local; fora do Git
 └── src/
     ├── gesture_recognition.py
@@ -293,7 +292,7 @@ sudo apt install -y python3-venv python3-pip python3-tk
 ```bash
 cd ~/Documents/GitHub/myo-guess/Assets/Scripts/raspi5
 python3 -m venv .venv  # somente se a venv do notebook ainda não existir
-.venv/bin/python -m pip install -r requirements-plotter.txt
+.venv/bin/python -m pip install -r ../../../requirements.txt
 source .venv/bin/activate
 ```
 
