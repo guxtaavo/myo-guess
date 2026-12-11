@@ -135,6 +135,7 @@ __pycache__.meta
 *_BurstDebugInformation_DoNotShip/
 /TempAssembly.dll
 
-# Sinais brutos FMG/EMG: mais de 200 MB por coleta (o GitHub recusa acima de 100 MB)
+# Sinais brutos FMG/EMG: mais de 200 MB por coleta (o GitHub recusa acima de 100 MB).
+# Versione a cópia compactada (*_fmg_emg.csv.gz), que vai para o Git LFS.
 *_fmg_emg.csv
 *_fmg_emg.csv.meta

@@ -454,7 +454,11 @@ pasta que os notebooks leem. As coletas do teste de usabilidade (Quest +
 HuskyLens) ficam em `data/usability_test_yago/`, uma pasta por coleta, com o CSV do
 Quest, os da HuskyLens, o resultado do sync e os sensores FMG (FBG) e EMG em
 `user_NNNN_fmg_emg.csv`. O sync acha os arquivos nessa pasta e grava o resultado
-nela. Os `*_fmg_emg.csv` passam de 200 MB e ficam fora do Git.
+nela. Os `*_fmg_emg.csv` passam de 200 MB e ficam
+fora do Git; o que vai para o repositório é a cópia compactada, pelo
+[Git LFS](https://git-lfs.com). Para uma coleta nova:
+`gzip -k user_NNNN_fmg_emg.csv`. Depois de clonar, rode `git lfs pull`. O pandas
+lê o `.csv.gz` direto com `pd.read_csv`.
 
 Em `data/quick_test_husky_21_points/` ficam as coletas guiadas do teste rápido
 (`001.csv` a `006.csv`).
